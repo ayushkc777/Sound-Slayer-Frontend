@@ -44,10 +44,6 @@ function PaymentMethod() {
 
   async function handleReviewOrder() {
     if (saving) return;
-    if (!selectedDetails?.configured && ["khalti", "esewa"].includes(selectedMethod)) {
-      setError(selectedDetails?.stateText || "This payment method is not configured.");
-      return;
-    }
     setError("");
     setSaving(true);
     try {

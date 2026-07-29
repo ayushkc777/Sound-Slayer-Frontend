@@ -1,6 +1,6 @@
 import { Check, PackageCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Button from "../components/common/Button";
 import { useApp } from "../context/AppContext";
 import { formatCurrency } from "../utils/formatCurrency";
@@ -18,17 +18,33 @@ function paymentLabel(status = "") {
 }
 
 function OrderSuccess() {
-  const { fetchLatestOrder, latestOrder } = useApp();
-  const [loading, setLoading] = useState(!latestOrder);
-  const item = latestOrder?.items?.[0];
+  const [searchParams] = useSearchParams();
+  const orderId = searchParams.get("orderId");
+  const { fetchLatestOrder, getOrder, latestOrder } = useApp();
+  const [order, setOrder] = useState(latestOrder);
+  const [loading, setLoading] = useState(true);
+  const item = order?.items?.[0];
 
   useEffect(() => {
-    if (!latestOrder) {
-      fetchLatestOrder().finally(() => setLoading(false));
-    } else {
-      setLoading(false);
+    let ignore = false;
+
+    async function loadOrder() {
+      setLoading(true);
+      try {
+        const currentOrder = orderId ? await getOrder(orderId) : latestOrder || await fetchLatestOrder();
+        if (!ignore) setOrder(currentOrder);
+      } catch {
+        if (!ignore) setOrder(null);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
     }
-  }, [fetchLatestOrder, latestOrder]);
+
+    loadOrder();
+    return () => {
+      ignore = true;
+    };
+  }, [fetchLatestOrder, getOrder, latestOrder, orderId]);
 
   if (loading) {
     return (
@@ -40,7 +56,7 @@ function OrderSuccess() {
     );
   }
 
-  if (!latestOrder) {
+  if (!order) {
     return (
       <main className="page-shell section-space text-center">
         <h1 className="text-5xl font-black">No Recent Order</h1>
@@ -59,19 +75,19 @@ function OrderSuccess() {
       <p className="mt-5 text-lg text-muted">Thank you for choosing SoundSlayer Nepal. Your gear is being prepared for the journey.</p>
       <div className="mx-auto mt-8 inline-block rounded-lg bg-[#eeeeee] px-10 py-5">
         <p className="text-xs font-black uppercase text-muted">Order ID</p>
-        <strong className="text-2xl text-brand">#{latestOrder.id}</strong>
+        <strong className="text-2xl text-brand">#{order.id}</strong>
       </div>
 
       <div className="mx-auto mt-14 grid max-w-4xl gap-8 md:grid-cols-2">
         <div>
           <article className="rounded-xl border border-stone-200 bg-white p-8 text-left">
             <p className="font-black uppercase text-muted">Estimated Delivery</p>
-            <h2 className="mt-2 text-xl font-black">{latestOrder.checkout.deliveryOption.eta}</h2>
+            <h2 className="mt-2 text-xl font-black">{order.checkout.deliveryOption.eta}</h2>
             <p className="mt-8 font-black uppercase text-muted">Payment Status</p>
-            <h2 className="mt-2 text-xl font-black text-green-600">• {paymentLabel(latestOrder.paymentStatus)} via {latestOrder.checkout.paymentMethod.name}</h2>
-            <p className="mt-2 text-sm text-muted">Reference: {latestOrder.paymentReference || "Will be assigned after verification"}</p>
+            <h2 className="mt-2 text-xl font-black text-green-600">• {paymentLabel(order.paymentStatus)} via {order.checkout.paymentMethod.name}</h2>
+            <p className="mt-2 text-sm text-muted">Reference: {order.paymentReference || "Will be assigned after verification"}</p>
           </article>
-          <Button className="mt-6 w-full" to="/track-order">Track My Order</Button>
+          <Button className="mt-6 w-full" to={`/track-order?orderId=${encodeURIComponent(order.id)}`}>Track My Order</Button>
           <Button className="mt-4 w-full" to="/orders" variant="light">View Order History</Button>
           <Button className="mt-4 w-full" to="/products/electric-guitars" variant="light">Continue Shopping</Button>
         </div>
@@ -82,10 +98,10 @@ function OrderSuccess() {
             <div><strong>{item.name}</strong><p className="text-muted">{item.subtitle}</p><p className="text-brand">{formatCurrency(item.price)}</p></div>
           </div>
           <div className="mt-8 grid gap-4 border-t border-stone-300 pt-8">
-            <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(latestOrder.totals.subtotal)}</span></div>
-            <div className="flex justify-between"><span>Shipping</span><span>{formatCurrency(latestOrder.totals.shipping)}</span></div>
-            <div className="flex justify-between"><span>Tax (VAT 13%)</span><span>{formatCurrency(latestOrder.totals.vat)}</span></div>
-            <div className="flex justify-between font-black"><span>Total</span><span className="text-brand">{formatCurrency(latestOrder.totals.total)}</span></div>
+            <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(order.totals.subtotal)}</span></div>
+            <div className="flex justify-between"><span>Shipping</span><span>{formatCurrency(order.totals.shipping)}</span></div>
+            <div className="flex justify-between"><span>Tax (VAT 13%)</span><span>{formatCurrency(order.totals.vat)}</span></div>
+            <div className="flex justify-between font-black"><span>Total</span><span className="text-brand">{formatCurrency(order.totals.total)}</span></div>
           </div>
         </article>
       </div>

@@ -24,6 +24,10 @@ function OrderReview() {
       const methodId = review?.checkout?.paymentMethod?.id;
       if (methodId === "khalti" || methodId === "esewa") {
         const payment = await initiatePayment(methodId);
+        if (payment.demo && payment.order?.id) {
+          navigate(`/order-success?orderId=${encodeURIComponent(payment.order.id)}&payment=${methodId}&status=paid&demo=true`);
+          return;
+        }
         if (methodId === "khalti" && payment.paymentUrl) {
           window.location.href = payment.paymentUrl;
           return;
@@ -46,8 +50,8 @@ function OrderReview() {
         throw new Error("Payment provider did not return a redirect URL.");
       }
 
-      await createOrder(methodId === "card" ? { cardDemoResult: "success" } : {});
-      navigate("/order-success");
+      const order = await createOrder(methodId === "card" ? { cardDemoResult: "success" } : {});
+      navigate(`/order-success?orderId=${encodeURIComponent(order.id)}`);
     } catch (apiError) {
       setError(apiError.message);
     } finally {
