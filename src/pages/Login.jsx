@@ -50,7 +50,9 @@ function Login() {
             <div className="mt-10 rounded-lg border border-white/20 bg-white/10 p-6">
               <p className="leading-7 text-white/80">Your account keeps your cart, wishlist, order tracking, and verified reviews together.</p>
             </div>
-            <Button className="mt-8 w-full bg-white text-brand hover:bg-stone-100" state={{ from: nextPath }} to="/register">Create Account</Button>
+            <Button className="mt-8 w-full border-white text-brand shadow-none hover:border-white hover:bg-stone-100 hover:text-brand" state={{ from: nextPath }} to="/register" variant="light">
+              Create Account
+            </Button>
           </div>
         </section>
       </div>
